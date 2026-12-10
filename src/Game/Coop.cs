@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Il2CppInterop.Runtime;
@@ -135,7 +136,23 @@ namespace TrainGoesRight.ModKit.Game
                     return "SteamId type not found";
                 }
 
-                var steamId = Activator.CreateInstance(idType, new object[] { ulong.Parse(lobbyId) });
+                var numericId = ulong.Parse(lobbyId);
+                object steamId = null;
+                var op = idType.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                    .FirstOrDefault(m => m.Name == "op_Implicit" &&
+                                         m.ReturnType == idType &&
+                                         m.GetParameters().Length == 1 &&
+                                         m.GetParameters()[0].ParameterType == typeof(ulong));
+                if (op != null)
+                {
+                    steamId = op.Invoke(null, new object[] { numericId });
+                }
+
+                if (steamId == null)
+                {
+                    steamId = Activator.CreateInstance(idType, new object[] { numericId });
+                }
+
                 var task = ReflectionUtil.CallTyped(_lobby, "StartClient", steamId);
                 return "Join starting for " + lobbyId + ". " + TaskState(task);
             }
