@@ -24,8 +24,8 @@ the game sits on its `GameSceneLoader` screen.
   `new`, `clone`, `spawn`, `destroy`, `setactive`, `enum`, `resolve`.
 - **Live game wrappers** — `player info|pos|tp|drop|carry`, `train list|info|fuel|water|heat|damper|speed|tp`, `inv list|give|take|items`, `world info|scene|load|unlock|quit`.
 - **Automatic scene/player recovery** — if the demo stays on `GameSceneLoader`,
-  ModKit kicks `SceneLoader.LoadScenes` after 8 seconds and calls
-  `LocalPlayerJoin.Join()` once the world is active.
+  ModKit kicks `SceneLoader.LoadScenes` after 20 seconds in the loader and
+  calls `LocalPlayerJoin.Join()` 8 seconds after the world becomes active.
 - **Remote API** — newline-delimited JSON on `127.0.0.1:27016`, usable from
   Python, Node, curl-via-socket, or any agent runtime.
 - **Runtime Harmony patches** — `patch log <type> <method>` and

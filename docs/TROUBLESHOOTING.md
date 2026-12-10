@@ -28,9 +28,10 @@ with the variables in `scripts/launch.sh`.
 ## Game stays on `GameSceneLoader`
 
 The active scene can remain `GameSceneLoader` while the world is loaded
-elsewhere. ModKit now auto-recovers: after 8 seconds in the loader it calls
-`SceneLoader.LoadScenes`, `GameSceneLoader.DoneLoading` and
-`LocalPlayerJoin.Join()`. This is what makes the player character appear.
+elsewhere. ModKit now auto-recovers: after 20 seconds in the loader it calls
+`SceneLoader.LoadScenes` / `GameSceneLoader.DoneLoading`, then calls
+`LocalPlayerJoin.Join()` 8 seconds after the world scene count increases. This
+is what makes the player character appear.
 
 If it still does not recover, run the same sequence manually:
 
