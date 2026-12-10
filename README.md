@@ -206,6 +206,15 @@ examples/                  small API examples
   failure to the MelonLoader log.
 - Do not use this in online co-op with players who did not agree to it.
 
+## Verification
+
+Live verification output for 0.3.0 is saved in
+[docs/VERIFICATION.md](docs/VERIFICATION.md). The smoke test is runnable:
+
+```bash
+python3 tests/smoke_test.py
+```
+
 ## License
 
 MIT. MelonLoader is Apache-2.0; MelonMCP is MIT. Game code and assets remain the
