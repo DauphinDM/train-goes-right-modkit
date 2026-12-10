@@ -284,7 +284,7 @@ namespace TrainGoesRight.ModKit.Game
                     }
                 }
 
-                if (!IsHost && _pendingMax > 0 &&
+                if (!IsHost && _pendingMax > 0 && GameApi.World.SceneName == "TrainGame" &&
                     UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
                     UnityEngine.Time.realtimeSinceStartup - _pendingSaveAt > 10f)
                 {
@@ -391,7 +391,8 @@ namespace TrainGoesRight.ModKit.Game
                     }
                 }
 
-                if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
+                if (GameApi.World.SceneName == "TrainGame" &&
+                    UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
                     UnityEngine.Time.realtimeSinceStartup - _lastPlayerTry > 4f)
                 {
                     _lastPlayerTry = UnityEngine.Time.realtimeSinceStartup;

@@ -102,11 +102,12 @@ namespace TrainGoesRight.ModKit
                 }
 
                 var sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCount;
-                if (sceneCount > 1 && _worldReadyAt <= 0f)
+                var gameplay = GameApi.World.SceneName == "TrainGame";
+                if (gameplay && sceneCount > 1 && _worldReadyAt <= 0f)
                 {
                     _worldReadyAt = now;
                 }
-                else if (sceneCount <= 1)
+                else if (!gameplay || sceneCount <= 1)
                 {
                     _worldReadyAt = 0f;
                 }
