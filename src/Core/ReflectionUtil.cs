@@ -363,6 +363,60 @@ namespace TrainGoesRight.ModKit.Core
             }
         }
 
+        public static object SetMemberValue(object target, string path, object value)
+        {
+            var parts = (path ?? string.Empty).Split('.');
+            if (parts.Length == 0)
+            {
+                throw new InvalidOperationException("Missing member path");
+            }
+
+            object owner = target;
+            for (var i = 0; i < parts.Length - 1; i++)
+            {
+                owner = owner is Type type
+                    ? GetStaticMember(type, parts[i])
+                    : GetInstanceMember(owner, parts[i]);
+            }
+
+            var leaf = parts[parts.Length - 1];
+            if (owner is Type staticType)
+            {
+                var property = staticType.GetProperty(leaf, StaticFlags);
+                if (property != null && property.CanWrite)
+                {
+                    property.SetValue(null, value);
+                    return property.GetValue(null);
+                }
+
+                var field = staticType.GetField(leaf, StaticFlags);
+                if (field != null)
+                {
+                    field.SetValue(null, value);
+                    return field.GetValue(null);
+                }
+
+                throw new MissingMemberException(staticType.FullName, leaf);
+            }
+
+            var instanceType = owner.GetType();
+            var instanceProperty = instanceType.GetProperty(leaf, InstanceFlags);
+            if (instanceProperty != null && instanceProperty.CanWrite)
+            {
+                instanceProperty.SetValue(owner, value);
+                return instanceProperty.GetValue(owner);
+            }
+
+            var instanceField = instanceType.GetField(leaf, InstanceFlags);
+            if (instanceField != null)
+            {
+                instanceField.SetValue(owner, value);
+                return instanceField.GetValue(owner);
+            }
+
+            throw new MissingMemberException(instanceType.FullName, leaf);
+        }
+
         public static object Call(object target, string methodName, string[] args)
         {
             var type = target is Type staticType ? staticType : target.GetType();

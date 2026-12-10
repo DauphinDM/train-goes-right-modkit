@@ -1,0 +1,92 @@
+# Multiplayer
+
+The demo ships an unfinished Steam/Netcode stack:
+
+- `Litho.TrainGame.Engine.Coop.SteamLobby`
+- `Il2CppNetcode.Transports.Facepunch.FacepunchTransport`
+- `Unity.Netcode.NetworkManager`
+- `Litho.TrainGame.Engine.Coop.NetworkPrefabRegistry`
+- `CoopController`
+
+No `SteamLobby` or `NetworkManager` object exists in the shipped scenes. ModKit
+creates them at runtime and starts the dormant stack.
+
+## Requirements
+
+- Steam running and logged in. Without Steam the original code logs:
+  `Could not start host, not connected to steam.`
+- Same game build on all players.
+- Both players run ModKit plus the multiplayer mod.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `coop status` | host/client/lobby state |
+| `coop host [max]` | create Steam lobby and start host |
+| `coop join <lobbyId>` | join a lobby by ID |
+| `coop invite` | open the Steam invite overlay |
+| `coop leave` | stop host or disconnect client |
+
+Host flow:
+
+```text
+coop host 4
+coop status
+coop invite
+```
+
+`coop status` prints the lobby ID once Steam creates it. The game also prints
+`join-lobby <id>` to `Player.log` and copies the ID to the clipboard.
+
+Client flow:
+
+```text
+coop join 109775242715478563
+coop status
+```
+
+## Verified host run
+
+```text
+mp.host 4
+  Host starting (lobby max 4). task=WaitingForActivation
+
+mp.status
+  Co-op: initialized, host=True, client=True, lobby=109775242715478563
+
+mp.lobby
+  109775242715478563
+
+mp.leave
+  Co-op host stopped
+
+mp.status
+  Co-op: initialized, host=False, client=False, lobby=...
+```
+
+Original log lines:
+
+```text
+[SteamLobby] Starting lobby
+[SteamLobby] Host started
+[SteamLobby] snobbleDobble created lobby.
+[SteamLobby] Lobby was created, give clients `join-lobby 109775242715478563`
+```
+
+## Dedicated mod
+
+The standalone mod repository is:
+
+https://github.com/DauphinDM/train-goes-right-multiplayer
+
+It registers `mp.status`, `mp.host`, `mp.join`, `mp.invite`, `mp.leave`,
+`mp.lobby` and calls the same `Coop` API.
+
+## Limitations
+
+- Client join needs a second Steam account/game instance to verify end-to-end.
+- The unfinished game code may not network every gameplay system.
+- Network prefab registration and late-join ownership were never completed by
+  the original developer.
+- Same ModKit/mod versions are required.

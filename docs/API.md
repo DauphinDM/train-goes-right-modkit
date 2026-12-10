@@ -87,6 +87,23 @@ GameApi.Quantum.Open();
 GameApi.Quantum.Close();
 ```
 
+## Multiplayer
+
+```csharp
+using TrainGoesRight.ModKit.Game;
+
+Coop.Status();
+Coop.Host(4);
+Coop.Join("109775242715478563");
+Coop.Invite();
+Coop.Leave();
+Coop.LobbyId;
+```
+
+`Coop` creates `NetworkManager`, `FacepunchTransport` and `SteamLobby` on a
+DontDestroyOnLoad object, wires the transport, and calls the game's own
+`StartHost` / `StartClient` methods.
+
 ## Reflection helpers
 
 ```csharp

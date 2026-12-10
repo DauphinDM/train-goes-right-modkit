@@ -102,6 +102,18 @@ valid locomotive simulator.
 | `inv give <item> [qty]` | `Inventory.AddItem` |
 | `inv take <item> [qty]` | `Inventory.RemoveItemByID` |
 
+## Multiplayer
+
+| Command | Description |
+|---|---|
+| `coop status` | host/client/lobby state |
+| `coop host [max]` | create Steam lobby and start host |
+| `coop join <lobbyId>` | join a Steam lobby |
+| `coop invite` | open Steam invite overlay |
+| `coop leave` | stop host or disconnect |
+
+Requires Steam running and logged in. See [MULTIPLAYER.md](MULTIPLAYER.md).
+
 ## World and Quantum Console
 
 | Command | Description |

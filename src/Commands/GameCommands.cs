@@ -144,6 +144,28 @@ namespace TrainGoesRight.ModKit.Commands
                 }
             });
 
+            registry.Register("coop", "coop [status|host [max]|join <lobbyid>|invite|leave]",
+                "Enable the game's dormant Steam/Netcode co-op stack.", ctx =>
+            {
+                var action = ctx.Arg(0, "status").ToLowerInvariant();
+                switch (action)
+                {
+                    case "status":
+                        return Coop.Status();
+                    case "host":
+                        return Coop.Host(int.TryParse(ctx.Arg(1, "4"), out var max) ? max : 4);
+                    case "join":
+                        ctx.Require(2, "coop join <lobbyid>");
+                        return Coop.Join(ctx.Arg(1));
+                    case "invite":
+                        return Coop.Invite();
+                    case "leave":
+                        return Coop.Leave();
+                    default:
+                        throw new InvalidOperationException("Usage: coop [status|host [max]|join <lobbyid>|invite|leave]");
+                }
+            });
+
             registry.Register("qc", "qc <command>", "Run a command in the game's Quantum Console.", ctx =>
             {
                 ctx.Require(1, "qc <command>");

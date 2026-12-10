@@ -28,6 +28,9 @@ the game sits on its `GameSceneLoader` screen.
   calls `LocalPlayerJoin.Join()` 8 seconds after the world becomes active.
 - **Remote API** — newline-delimited JSON on `127.0.0.1:27016`, usable from
   Python, Node, curl-via-socket, or any agent runtime.
+- **Multiplayer recovery** — `coop status|host|join|invite|leave` recreates the
+  dormant `NetworkManager`, `FacepunchTransport` and `SteamLobby` objects and
+  starts a Steam lobby.
 - **Runtime Harmony patches** — `patch log <type> <method>` and
   `patch block <type> <method>`, with `patch list` and `patch off <id>`.
 - **Quantum Console access** — `qc <command>`, `qc.open`, `qc.close`, `ui on|off`.
@@ -147,11 +150,14 @@ inv list
 inv give Wood 10
 world info
 world unlock       # manual fallback if auto-recovery did not run
+coop host 4        # create a Steam lobby
+coop status        # shows host/client/lobby ID
 ui on
 qc help
 ```
 
 Full reference: [docs/COMMANDS.md](docs/COMMANDS.md),
+[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md),
 [docs/REMOTE_API.md](docs/REMOTE_API.md), and
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
