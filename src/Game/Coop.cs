@@ -34,6 +34,115 @@ namespace TrainGoesRight.ModKit.Game
         public static bool IsHost => _networkManager != null && ReadBool(_networkManager, "IsHost");
         public static bool IsClient => _networkManager != null && ReadBool(_networkManager, "IsClient");
 
+        public sealed class LobbyEntry
+        {
+            public string Id;
+            public string Name;
+            public int Members;
+            public int MaxMembers;
+            public bool FriendLobby;
+            public override string ToString() =>
+                (FriendLobby ? "[friend] " : "") + (string.IsNullOrEmpty(Name) ? "Train Goes Right" : Name) +
+                " (" + Members + "/" + MaxMembers + ") " + Id;
+        }
+
+        public static readonly List<LobbyEntry> PublicLobbies = new List<LobbyEntry>();
+        public static readonly List<LobbyEntry> FriendLobbies = new List<LobbyEntry>();
+        private static object _lobbyQueryTask;
+        private static float _lastLobbyQuery;
+
+        public static string RefreshPublicLobbies()
+        {
+            try
+            {
+                var mmType = TypeResolver.Find("Il2CppSteamworks.SteamMatchmaking");
+                if (mmType == null)
+                {
+                    return "SteamMatchmaking not loaded";
+                }
+
+                var query = ReflectionUtil.GetStaticMember(mmType, "LobbyList");
+                ReflectionUtil.Call(query, "FilterDistanceWorldwide", Array.Empty<string>());
+                ReflectionUtil.Call(query, "WithMaxResults", new[] { "20" });
+                _lobbyQueryTask = ReflectionUtil.Call(query, "RequestAsync", Array.Empty<string>());
+                _lastLobbyQuery = UnityEngine.Time.realtimeSinceStartup;
+                return "Querying public lobbies...";
+            }
+            catch (Exception ex)
+            {
+                return "Lobby query failed: " + ex.Message;
+            }
+        }
+
+        public static string RefreshFriendLobbies()
+        {
+            FriendLobbies.Clear();
+            try
+            {
+                var friendsType = TypeResolver.Find("Il2CppSteamworks.SteamFriends");
+                if (friendsType == null)
+                {
+                    return "SteamFriends not loaded";
+                }
+
+                var friends = ReflectionUtil.Call(friendsType, "GetFriends", Array.Empty<string>()) as System.Collections.IEnumerable;
+                if (friends == null)
+                {
+                    return "No friends list";
+                }
+
+                foreach (var friend in friends)
+                {
+                    if (friend == null)
+                    {
+                        continue;
+                    }
+
+                    if (!(ReflectionUtil.GetMember(friend, "IsPlayingThisGame") is bool playing) || !playing)
+                    {
+                        continue;
+                    }
+
+                    var nullableLobby = ReflectionUtil.GetMember(friend, "Lobby");
+                    if (nullableLobby == null)
+                    {
+                        continue;
+                    }
+
+                    object lobby = nullableLobby;
+                    try { lobby = ReflectionUtil.GetMember(nullableLobby, "Value"); } catch { }
+                    if (lobby == null)
+                    {
+                        continue;
+                    }
+
+                    var id = ReflectionUtil.GetMember(lobby, "Id");
+                    var name = ReflectionUtil.Call(lobby, "GetData", new[] { "name" });
+                    var members = ReflectionUtil.GetMember(lobby, "MemberCount");
+                    var max = ReflectionUtil.GetMember(lobby, "MaxMembers");
+                    FriendLobbies.Add(new LobbyEntry
+                    {
+                        Id = ReflectionUtil.Format(id),
+                        Name = ReflectionUtil.Format(name),
+                        Members = members is int mi ? mi : 0,
+                        MaxMembers = max is int ma ? ma : 0,
+                        FriendLobby = true
+                    });
+                }
+
+                return "Friend lobbies: " + FriendLobbies.Count;
+            }
+            catch (Exception ex)
+            {
+                return "Friend lobby query failed: " + ex.Message;
+            }
+        }
+
+        public static string JoinLobby(string id)
+        {
+            return Join(id);
+        }
+
         public static bool IsPrivate => _desiredPrivate;
 
         public static string LobbyId
@@ -184,12 +293,57 @@ namespace TrainGoesRight.ModKit.Game
                 if (IsHost && !_privacyApplied && !string.IsNullOrEmpty(LobbyId))
                 {
                     ApplyPrivacy(_desiredPrivate);
+                    var lobby = GetLobby();
+                    if (lobby != null)
+                    {
+                        try
+                        {
+                            ReflectionUtil.Call(lobby, "SetData", new[] { "name", "Train Goes Right Co-op" });
+                            ReflectionUtil.Call(lobby, "SetData", new[] { "modkit", "1" });
+                            ReflectionUtil.Call(lobby, "SetData", new[] { "cheats", _cheatsEnabled ? "1" : "0" });
+                        }
+                        catch
+                        {
+                        }
+                    }
                     _privacyApplied = true;
                 }
 
                 if (IsHost && _timeLock)
                 {
                     ApplyTimeLock(true);
+                }
+
+                if (_lobbyQueryTask != null &&
+                    ReflectionUtil.GetMember(_lobbyQueryTask, "IsCompleted") is bool done && done)
+                {
+                    PublicLobbies.Clear();
+                    var results = ReflectionUtil.GetMember(_lobbyQueryTask, "Result") as System.Collections.IEnumerable;
+                    if (results != null)
+                    {
+                        foreach (var lobby in results)
+                        {
+                            if (lobby == null)
+                            {
+                                continue;
+                            }
+
+                            var id = ReflectionUtil.GetMember(lobby, "Id");
+                            var name = ReflectionUtil.Call(lobby, "GetData", new[] { "name" });
+                            var members = ReflectionUtil.GetMember(lobby, "MemberCount");
+                            var max = ReflectionUtil.GetMember(lobby, "MaxMembers");
+                            PublicLobbies.Add(new LobbyEntry
+                            {
+                                Id = ReflectionUtil.Format(id),
+                                Name = ReflectionUtil.Format(name),
+                                Members = members is int mi ? mi : 0,
+                                MaxMembers = max is int ma ? ma : 0
+                            });
+                        }
+                    }
+
+                    _lobbyQueryTask = null;
+                    PrintStatus("Public lobbies: " + PublicLobbies.Count);
                 }
 
                 if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
