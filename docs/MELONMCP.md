@@ -72,6 +72,11 @@ namespace System.Runtime.CompilerServices
 }
 ```
 
+The installer also removes `[HarmonyPatch]` from MelonMCP's focus patch
+classes. MelonMCP applies those patches manually; leaving the attribute lets
+MelonLoader's automatic `HarmonyInit` try to patch an undefined target and log a
+`HarmonyException` during startup.
+
 Build:
 
 ```bash

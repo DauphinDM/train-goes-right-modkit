@@ -34,6 +34,8 @@ namespace System.Runtime.CompilerServices
 }
 SHIM
 
+sed -i '/\[HarmonyPatch\]/d' "$WORK_DIR/MelonMCP/MelonMCPPlugin.cs"
+
 python3 - "$WORK_DIR/MelonMCP/MelonMCP.csproj" "$GAME_DIR" <<'PY'
 import sys
 path, game = sys.argv[1], sys.argv[2]
