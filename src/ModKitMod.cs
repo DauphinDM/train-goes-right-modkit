@@ -38,6 +38,9 @@ namespace TrainGoesRight.ModKit
         public PatchManager Patches { get; private set; }
         public RemoteServer Remote { get; private set; }
 
+        public event Action<float> OnUpdate;
+        public event Action<string> OnCommand;
+
         public static ModKitMod Create()
         {
             if (Instance == null)
@@ -56,6 +59,15 @@ namespace TrainGoesRight.ModKit
             }
 
             Dispatcher?.Process();
+
+            try
+            {
+                OnUpdate?.Invoke(UnityEngine.Time.deltaTime);
+            }
+            catch (Exception ex)
+            {
+                Error("OnUpdate subscriber: " + ex.Message);
+            }
 
             try
             {
@@ -150,6 +162,15 @@ namespace TrainGoesRight.ModKit
             }
 
             Print("> " + command);
+            try
+            {
+                OnCommand?.Invoke(command);
+            }
+            catch (Exception ex)
+            {
+                Error("OnCommand subscriber: " + ex.Message);
+            }
+
             var result = Commands.Execute(this, command);
             if (!string.IsNullOrWhiteSpace(result))
             {

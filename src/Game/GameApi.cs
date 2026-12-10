@@ -73,7 +73,24 @@ namespace TrainGoesRight.ModKit.Game
                 }
 
                 var type = TypeResolver.Find("Il2CppLitho.TrainGame.CarryController");
-                return type == null ? null : player.GetComponentInChildren(Il2CppInterop.Runtime.Il2CppType.From(type));
+                if (type == null)
+                {
+                    return null;
+                }
+
+                var direct = player.GetComponentInChildren(Il2CppInterop.Runtime.Il2CppType.From(type));
+                if (direct != null)
+                {
+                    return direct;
+                }
+
+                // The handcart player is a BoardVehicle; its CarryController can
+                // live on a sibling "Abilities" object. Pick the nearest active one.
+                return ReflectionUtil.FindObjectsOfType(type)
+                    .Select(o => ReflectionUtil.AsComponent(o))
+                    .Where(c => c != null && c.gameObject.activeInHierarchy)
+                    .OrderBy(c => Vector3.Distance(c.transform.position, player.transform.position))
+                    .FirstOrDefault();
             }
 
             public static Vector3 Position
@@ -491,7 +508,7 @@ namespace TrainGoesRight.ModKit.Game
                 }
 
                 return inventories
-                    .OrderBy(i => ReadString(i, "PlayerID") == "Player1" ? 0 : 1)
+                    .OrderBy(i => ReadString(i, "PlayerID") == "Player0" ? 0 : 1)
                     .ThenBy(i => ReadString(i, "InventoryType") == "MainInventory" ? 0 : 1)
                     .First();
             }
