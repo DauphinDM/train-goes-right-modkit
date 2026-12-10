@@ -106,7 +106,7 @@ namespace TrainGoesRight.ModKit.Game
 
         public static string Host(int maxMembers = 4)
         {
-            if (_root != null)
+            if (_root != null && (IsHost || IsClient))
             {
                 return "Co-op already initialized: " + Status();
             }
@@ -163,16 +163,29 @@ namespace TrainGoesRight.ModKit.Game
                 return "Co-op not initialized";
             }
 
-            if (IsHost)
+            var wasHost = IsHost;
+            if (wasHost)
             {
                 ReflectionUtil.Call(_lobby, "StopServer", Array.Empty<string>());
-                _starting = false;
-                return "Co-op host stopped";
+            }
+            else
+            {
+                ReflectionUtil.Call(_lobby, "Disconnect", Array.Empty<string>());
             }
 
-            ReflectionUtil.Call(_lobby, "Disconnect", Array.Empty<string>());
+            var root = _root;
+            _root = null;
+            _networkManager = null;
+            _transport = null;
+            _lobby = null;
             _starting = false;
-            return "Co-op disconnected";
+
+            if (root != null)
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+
+            return wasHost ? "Co-op host stopped and cleaned up" : "Co-op disconnected and cleaned up";
         }
 
         private static void EnsureComponents()

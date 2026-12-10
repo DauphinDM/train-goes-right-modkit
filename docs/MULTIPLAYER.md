@@ -28,6 +28,9 @@ creates them at runtime and starts the dormant stack.
 | `coop invite` | open the Steam invite overlay |
 | `coop leave` | stop host or disconnect client |
 
+Wait until the player character is visible before hosting. Hosting during the
+loader transition can crash the unfinished game code.
+
 Host flow:
 
 ```text
@@ -86,6 +89,9 @@ It registers `mp.status`, `mp.host`, `mp.join`, `mp.invite`, `mp.leave`,
 ## Limitations
 
 - Client join needs a second Steam account/game instance to verify end-to-end.
+- Re-hosting after `coop leave` is not reliable; the game's `SteamLobby`
+  reports "not connected to steam" on a second start. Restart the game to host
+  again.
 - The unfinished game code may not network every gameplay system.
 - Network prefab registration and late-join ownership were never completed by
   the original developer.
