@@ -189,6 +189,134 @@ A working example mod is in
 It registers `example.status`, `example.train`, `example.tp` and
 `example.patchlog`.
 
+## UI toolkit
+
+`TrainGoesRight.ModKit.Ui` is a library-only UI layer for mods that need the
+game's native look. It creates a persistent overlay canvas, looks up native
+scene objects without `FindObjectOfType`, clones native buttons and panels,
+caches TMP text, and clears its caches when a scene unloads. All calls must run
+on Unity's main thread, normally from `OnUpdate`, `OnSceneWasLoaded`, or a
+button callback.
+
+Minimal menu button and overlay panel:
+
+```csharp
+using Il2CppTMPro;
+using MelonLoader;
+using TrainGoesRight.ModKit.Ui;
+using UnityEngine;
+
+public sealed class MyMod : MelonMod
+{
+    private MenuButtonSlot _menu;
+    private GameObject _panel;
+    private TMP_Text _status;
+
+    public override void OnInitializeMelon()
+    {
+        _menu = new MenuButtonSlot("MainMenu", "Canvas",
+            "AspectRatioFilter/ButtonRegion/Four/WishlistButton", "MY MOD", Toggle);
+    }
+
+    public override void OnUpdate()
+    {
+        _menu.Tick();
+    }
+
+    public override void OnSceneWasUnloaded(int buildIndex, string sceneName)
+    {
+        if (sceneName == "MainMenu")
+        {
+            _menu.Reset();
+            if (_panel != null) _panel.SetActive(false);
+        }
+    }
+
+    private void Toggle()
+    {
+        if (_panel != null)
+        {
+            _panel.SetActive(!_panel.activeSelf);
+            return;
+        }
+
+        var template = UiClone.ButtonTemplate(_menu.Container);
+
+        _panel = UiWidgets.Panel(UiRoot.Get(), "MyModPanel", Vector2.zero, new Vector2(640, 440));
+        UiWidgets.Label(_panel.transform, "Title", "MY MOD", new Vector2(0, 160), new Vector2(560, 44));
+        _status = UiWidgets.Status(_panel.transform, "Status", new Vector2(0, -170), new Vector2(560, 36));
+        UiWidgets.Button(_panel.transform, template, "Close", "CLOSE",
+            new Vector2(0, -100), new Vector2(240, 48), () => _panel.SetActive(false));
+        UiWidgets.SetStatus(_status, "Ready", false);
+    }
+}
+```
+
+`MenuButtonSlot` clones the whole native slot container, copies its rect, hides
+the original, strips cloned scripts, removes serialized listeners, rebuilds the
+`Button`, and applies the new label. Call `Tick()` from `OnUpdate`; it retries a
+missing slot every 0.5 seconds and recreates the button after a scene reload.
+`Container` returns the cloned button root once it exists, which is a convenient
+native template for `UiWidgets.Button`.
+
+Native Settings-style panel:
+
+```csharp
+var template = UiScene.FindRoot("SettingsMenu", "Panel");
+if (template == null) return;
+
+var panel = UiClone.NativePanel(template.gameObject, "MyModPanel", "MY MOD");
+if (panel == null) return;
+
+var content = UiClone.Content(panel);
+UiWidgets.Label(content.transform, "Title", "HELLO", new Vector2(0, 140), new Vector2(500, 40));
+UiWidgets.Button(content.transform, UiClone.ButtonTemplate(template.gameObject), "Close", "CLOSE",
+    new Vector2(0, -140), new Vector2(300, 48), () => panel.SetActive(false));
+```
+
+The native Settings panel template only exists while the `SettingsMenu` scene is
+loaded. Open the game's Settings screen before calling `NativePanel`, or clone
+the panel from your own scene-load callback. `NativePanel` hides the stock tab
+view, hides the stock button row, builds a parchment background, and returns a
+panel with a `Content` root under `OuterContainer/InnerContainer`.
+
+Other helpers:
+
+- `UiRoot.Get()` returns the persistent `DontDestroyOnLoad` overlay canvas.
+  `UiRoot.Destroy()` removes it.
+- `UiScene.FindRoot(scene, nameOrPath)` and `UiScene.FindComponent<T>(scene)`
+  cache results per scene and retry misses at most twice per second. A slash
+  path searches every scene root, so use `Canvas/...` when a scene contains more
+  than one object named `Canvas`. `UiScene.ClearCache()` clears the caches;
+  `UiScene.SceneChanged` fires after a scene unload.
+- `UiText.Set(root, text)` updates the first TMP label under `root`;
+  `UiText.SetAll(root, text)` updates all of them. Unchanged text is skipped.
+- `UiClone.Container`, `CopyRect`, `StripScripts`, `ClearListeners`,
+  `RebuildButton`, `NativeButton`, `NativePanel`, `Content` and `ButtonTemplate`
+  expose the individual clone steps.
+- `UiWidgets.Label`, `Button`, `Input`, `Panel`, `Status` and `SetStatus` build
+  small controls. Button and input creation reuse a native template so the TMP
+  font and native sprite stay consistent.
+
+Retail-specific pitfalls this layer handles:
+
+- Clone the whole `WishlistButton` container, not its `Button` child. The TMP
+  label is a sibling, so cloning only the child leaves `WISHLIST` behind.
+- Do not use `FindObjectOfType<T>(true)`; the retail IL2CPP build can throw
+  `NotSupportedException: Method unstripping failed`. The toolkit walks loaded
+  scene roots and calls `GetComponentInChildren<T>(true)` instead.
+- Do not call `GameObject.Find` or ModKit's `ReflectionUtil.FindGameObject` in a
+  per-frame path; the fallback scans every GameObject and stalls the menu.
+- Cloned native buttons retain serialized persistent listeners. Clearing
+  `onClick` is not enough; the toolkit rebuilds the `Button` component.
+- TMP text updates call `ForceMeshUpdate` only when the text actually changes,
+  and all UI caches are cleared on scene unload.
+- TMP input fields reuse the font asset from a native label instead of relying
+  on a default font.
+
+The full consumer example is in
+[examples/UiToolkitExample.cs](examples/UiToolkitExample.cs).
+
 ## Repository layout
 
 ```
