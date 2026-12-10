@@ -18,6 +18,13 @@ The game is IL2CPP. All game types are exposed through Il2CppInterop assemblies;
 the kit scans every loaded scene and DontDestroyOnLoad so it keeps working while
 the game sits on its `GameSceneLoader` screen.
 
+## Related projects
+
+- [Retail lobby UI](https://github.com/DauphinDM/train-goes-right-lobby-ui)
+- [Example mods](https://github.com/DauphinDM/train-goes-right-mods)
+- [PerfProbe profiler](https://github.com/DauphinDM/train-goes-right-perfprobe)
+- [Legacy demo multiplayer mod](https://github.com/DauphinDM/train-goes-right-multiplayer)
+
 ## Features
 
 - **Reflection console** — `find`, `type`, `members`, `get`, `set`, `call`,
