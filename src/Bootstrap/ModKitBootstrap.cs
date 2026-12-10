@@ -59,25 +59,43 @@ namespace TrainGoesRight.ModKit.Bootstrap
             try
             {
                 var baseDir = Path.GetDirectoryName(GetType().Assembly.Location) ?? "Mods";
-                var runtimePath = Path.Combine(baseDir, "ModKit", "TrainGoesRight.ModKit.dll");
-                if (!File.Exists(runtimePath))
+                Assembly assembly = null;
+                try
                 {
-                    runtimePath = Path.Combine(baseDir, "TrainGoesRight.ModKit.dll");
+                    assembly = Assembly.Load("TrainGoesRight.ModKit");
+                }
+                catch
+                {
                 }
 
-                if (!File.Exists(runtimePath))
+                if (assembly == null)
                 {
-                    MelonLogger.Error("ModKit runtime not found: " + runtimePath);
-                    return;
-                }
+                    var candidates = new[]
+                    {
+                        Path.Combine(baseDir, "..", "UserLibs", "TrainGoesRight.ModKit.dll"),
+                        Path.Combine(baseDir, "ModKit", "TrainGoesRight.ModKit.dll"),
+                        Path.Combine(baseDir, "TrainGoesRight.ModKit.dll")
+                    };
 
-                var assembly = Assembly.LoadFrom(runtimePath);
+                    var runtimePath = Array.Find(candidates, File.Exists);
+                    if (runtimePath == null)
+                    {
+                        MelonLogger.Error("ModKit runtime not found in UserLibs or Mods");
+                        return;
+                    }
+
+                    assembly = Assembly.LoadFrom(runtimePath);
+                    MelonLogger.Msg("ModKit runtime loaded from " + runtimePath);
+                }
+                else
+                {
+                    MelonLogger.Msg("ModKit runtime loaded from UserLibs");
+                }
                 var type = assembly.GetType("TrainGoesRight.ModKit.ModKitMod", true);
                 var create = type.GetMethod("Create", BindingFlags.Public | BindingFlags.Static);
                 _runtime = create?.Invoke(null, null);
                 _update = type.GetMethod("Update", BindingFlags.Public | BindingFlags.Instance);
                 _shutdown = type.GetMethod("Shutdown", BindingFlags.Public | BindingFlags.Instance);
-                MelonLogger.Msg("ModKit runtime loaded from " + runtimePath);
             }
             catch (Exception ex)
             {

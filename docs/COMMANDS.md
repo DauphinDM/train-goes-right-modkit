@@ -110,6 +110,7 @@ valid locomotive simulator.
 | `world scene` | active scene |
 | `world load <scene>` | load a scene by name |
 | `world quit` | quit |
+| `world unlock` | signal `GameSceneLoader.DoneLoading` and `SceneLoader` completion |
 | `qc <command>` | run a native Quantum Console command |
 | `qc.open` / `qc.close` | open/close Quantum Console |
 

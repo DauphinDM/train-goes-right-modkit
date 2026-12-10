@@ -122,7 +122,7 @@ namespace TrainGoesRight.ModKit.Commands
                 }
             });
 
-            registry.Register("world", "world [info|scene|load <scene>|quit]", "World / scene helpers.", ctx =>
+            registry.Register("world", "world [info|scene|load <scene>|unlock|quit]", "World / scene helpers.", ctx =>
             {
                 var action = ctx.Arg(0, "info");
                 switch (action.ToLowerInvariant())
@@ -136,8 +136,11 @@ namespace TrainGoesRight.ModKit.Commands
                         return GameApi.World.LoadScene(ctx.Arg(1));
                     case "quit":
                         return GameApi.World.Quit();
+                    case "unlock":
+                    case "finish":
+                        return GameApi.World.FinishLoading();
                     default:
-                        throw new InvalidOperationException("Usage: world [info|scene|load <scene>|quit]");
+                        throw new InvalidOperationException("Usage: world [info|scene|load <scene>|unlock|quit]");
                 }
             });
 

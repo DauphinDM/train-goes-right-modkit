@@ -141,5 +141,6 @@ var result = ModKitMod.Instance.Dispatcher.Invoke(
 
 MelonLoader loads `TrainGoesRight.ModKit.Bootstrap.dll` as the mod. The heavy
 `TrainGoesRight.ModKit.dll` lives in `Mods/ModKit/` and is loaded by the
-bootstrap after the support module. A consumer mod may load before or after the
+bootstrap after the support module. Consumer mods that want a compile-time
+reference can also put the runtime in `UserLibs/`; the bootstrap checks both. A consumer mod may load before or after the
 bootstrap; always guard with `ModKitMod.Instance?.Commands != null`.

@@ -52,9 +52,10 @@ cd train-goes-right-modkit
 <Game>/Mods/ModKit/TrainGoesRight.ModKit.dll
 ```
 
-The bootstrap is deliberately tiny. It loads the reflection-heavy runtime only
-after the IL2CPP support module is ready, which avoids a race that can crash
-Unity during startup.
+The bootstrap is deliberately tiny. It loads the reflection-heavy runtime from
+`Mods/ModKit/` only after the IL2CPP support module is ready, which avoids a race
+that can crash Unity during startup. Consumer mods can place the runtime in
+`UserLibs/` instead; the bootstrap checks both locations.
 
 ## Launch
 
@@ -145,8 +146,9 @@ ui on
 qc help
 ```
 
-Full reference: [docs/COMMANDS.md](docs/COMMANDS.md) and
-[docs/REMOTE_API.md](docs/REMOTE_API.md).
+Full reference: [docs/COMMANDS.md](docs/COMMANDS.md),
+[docs/REMOTE_API.md](docs/REMOTE_API.md), and
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## In-game access
 

@@ -640,6 +640,49 @@ namespace TrainGoesRight.ModKit.Game
                        "\nScreen: " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height;
             }
 
+            public static string FinishLoading()
+            {
+                var messages = new List<string>();
+                try
+                {
+                    var loaderType = TypeResolver.Find("Il2CppLitho.TrainGame.GameSceneLoader");
+                    if (loaderType != null)
+                    {
+                        var instance = ReflectionUtil.GetStaticMember(loaderType, "_instance");
+                        if (instance != null)
+                        {
+                            ReflectionUtil.Call(instance, "DoneLoading", Array.Empty<string>());
+                            messages.Add("GameSceneLoader.DoneLoading");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    messages.Add("GameSceneLoader: " + ex.Message);
+                }
+
+                try
+                {
+                    var sceneLoaderType = TypeResolver.Find("Il2CppLitho.Core.SceneLoader");
+                    if (sceneLoaderType != null)
+                    {
+                        var loaders = ReflectionUtil.FindObjectsOfType(sceneLoaderType);
+                        foreach (var loader in loaders)
+                        {
+                            ReflectionUtil.Call(loader, "LoadScenes", Array.Empty<string>());
+                            ReflectionUtil.Call(loader, "OnAllScenesLoaded", Array.Empty<string>());
+                            messages.Add("SceneLoader.LoadScenes + OnAllScenesLoaded");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    messages.Add("SceneLoader: " + ex.Message);
+                }
+
+                return messages.Count == 0 ? "No loader found" : string.Join("\n", messages);
+            }
+
             public static string LoadScene(string scene)
             {
                 SceneManager.LoadScene(scene);
