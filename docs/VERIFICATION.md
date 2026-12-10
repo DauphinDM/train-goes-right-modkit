@@ -78,6 +78,17 @@ PASS melonmcp get_game_info
 SMOKE TEST PASSED
 ```
 
+## Gameplay test
+
+```text
+$ python3 tests/gameplay_test.py
+PASS Player: MyColonel-EngineerVariant(Clone)
+PASS player info - Object: ... | Position: (0.00, 0.02, 0.00) | Active: True
+PASS train list - 0: Demo-Rocket (1)/LocoSIm
+PASS train info
+GAMEPLAY TEST PASSED
+```
+
 ## Known startup race
 
 In some launches MelonLoader 0.7.3 exits before the support module initializes.

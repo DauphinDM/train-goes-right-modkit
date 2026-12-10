@@ -57,6 +57,7 @@ namespace TrainGoesRight.ModKit.Commands
                 return active ? GameApi.Quantum.Close() : GameApi.Quantum.Open();
             });
 
+
             registry.Register("timescale", "timescale [value]", "Get or set Unity time scale.", ctx =>
             {
                 if (ctx.Arg(0) == null)
