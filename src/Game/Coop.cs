@@ -112,8 +112,7 @@ namespace TrainGoesRight.ModKit.Game
                         continue;
                     }
 
-                    object lobby = nullableLobby;
-                    try { lobby = ReflectionUtil.GetMember(nullableLobby, "Value"); } catch { }
+                    object lobby = UnwrapNullable(nullableLobby);
                     if (lobby == null)
                     {
                         continue;
@@ -173,13 +172,10 @@ namespace TrainGoesRight.ModKit.Game
                         return "";
                     }
 
-                    object value = nullable;
-                    try
+                    object value = UnwrapNullable(nullable);
+                    if (value == null)
                     {
-                        value = ReflectionUtil.GetMember(nullable, "Value");
-                    }
-                    catch
-                    {
+                        return "";
                     }
 
                     var id = ReflectionUtil.GetMember(value, "Id");
@@ -444,6 +440,34 @@ namespace TrainGoesRight.ModKit.Game
                 ? ReflectionUtil.Call(lobby, "SetPrivate", Array.Empty<string>())
                 : ReflectionUtil.Call(lobby, "SetPublic", Array.Empty<string>());
             return "Lobby is now " + (privateLobby ? "private" : "public") + " (" + ReflectionUtil.Format(ok) + ")";
+        }
+
+        private static object UnwrapNullable(object value)
+        {
+            if (value == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                if (ReflectionUtil.GetMember(value, "HasValue") is bool hasValue && !hasValue)
+                {
+                    return null;
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                return ReflectionUtil.GetMember(value, "Value");
+            }
+            catch
+            {
+                return value;
+            }
         }
 
         private static object GetLobby()
