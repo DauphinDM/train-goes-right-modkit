@@ -128,6 +128,8 @@ Modes: `log` and `block`. Unpatch is automatic on mod shutdown.
 | `ModKitMod.Instance.Patches` | main | Harmony patch manager |
 | `ModKitMod.Instance.Dispatcher` | any | queue work onto Unity main thread |
 | `ModKitMod.Instance.RunCommand(string)` | main | execute a command and return output |
+| `ModKitMod.Instance.OnUpdate` | main | event with `Time.deltaTime` |
+| `ModKitMod.Instance.OnCommand` | main | event with the raw command text |
 
 If you need to call Unity from a background thread:
 

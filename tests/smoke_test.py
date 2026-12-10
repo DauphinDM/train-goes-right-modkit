@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import socket
 import sys
 import time
@@ -53,8 +54,9 @@ def test_modkit(args):
         types = client.run("types LocoSim.LocomotiveSimBehaviour 5")
         check("types", "LocomotiveSimBehaviour" in types, types.replace("\n", ", ")[:120])
 
-        found = client.run("find Il2CppQFSW.QC.QuantumConsole")
-        check("find", "Found" in found or "No objects" in found, found.splitlines()[0][:100])
+        found = client.run("findall Il2CppQFSW.QC.QuantumConsole")
+        check("find", "Quantum Console" in found or "No objects" in found, found.splitlines()[0][:100])
+        has_console = "Quantum Console" in found
 
         train_list = client.run("train list")
         check("train list", "Loco" in train_list or "No trains" in train_list, train_list.replace("\n", " | ")[:120])
@@ -63,14 +65,17 @@ def test_modkit(args):
         check("patch install", "Patch #" in patched, patched)
         listed = client.run("patch list")
         check("patch list", "active" in listed, listed.replace("\n", " | ")[:120])
-        patch_id = listed.split("#", 1)[1].split()[0]
+        patch_id = re.search(r"#(\d+)", patched).group(1)
         removed = client.run("patch off " + patch_id)
         check("patch remove", "Removed" in removed, removed)
 
-        opened = client.run("ui on")
-        check("quantum console open", "opened" in opened, opened)
-        closed = client.run("ui off")
-        check("quantum console close", "closed" in closed, closed)
+        if has_console:
+            opened = client.run("ui on")
+            check("quantum console open", "opened" in opened, opened)
+            closed = client.run("ui off")
+            check("quantum console close", "closed" in closed, closed)
+        else:
+            print("SKIP quantum console - not present in this scene")
 
         time.sleep(0.2)
     finally:

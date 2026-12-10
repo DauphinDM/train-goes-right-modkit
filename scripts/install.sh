@@ -24,8 +24,9 @@ if [[ ! -f "$RUNTIME" || ! -f "$BOOTSTRAP" ]]; then
   exit 1
 fi
 
-mkdir -p "$GAME_DIR/Mods/ModKit"
+mkdir -p "$GAME_DIR/Mods/ModKit" "$GAME_DIR/UserLibs"
 cp "$RUNTIME" "$GAME_DIR/Mods/ModKit/TrainGoesRight.ModKit.dll"
+cp "$RUNTIME" "$GAME_DIR/UserLibs/TrainGoesRight.ModKit.dll"
 cp "$BOOTSTRAP" "$GAME_DIR/Mods/TrainGoesRight.ModKit.Bootstrap.dll"
 
 echo "Installed ModKit to $GAME_DIR/Mods"

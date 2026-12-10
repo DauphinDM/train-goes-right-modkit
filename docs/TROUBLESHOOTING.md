@@ -28,15 +28,18 @@ with the variables in `scripts/launch.sh`.
 ## Game stays on `GameSceneLoader`
 
 The active scene can remain `GameSceneLoader` while the world is loaded
-elsewhere. This is normal for the demo. If the player/train is still missing
-after the loading bar reaches 100%:
+elsewhere. ModKit now auto-recovers: after 8 seconds in the loader it calls
+`SceneLoader.LoadScenes`, `GameSceneLoader.DoneLoading` and
+`LocalPlayerJoin.Join()`. This is what makes the player character appear.
+
+If it still does not recover, run the same sequence manually:
 
 ```text
 world unlock
 ```
 
-then wait a few seconds and retry `player info`. `world unlock` calls
-`GameSceneLoader.DoneLoading` and the `SceneLoader` completion callbacks.
+then wait a few seconds and retry `player info` / `find
+Il2CppMoreMountains.TopDownEngine.Character`.
 
 ## Port already in use
 

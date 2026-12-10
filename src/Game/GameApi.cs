@@ -14,11 +14,65 @@ namespace TrainGoesRight.ModKit.Game
         {
             private static GameObject _cached;
 
+            private static Component FindLocalJoin()
+            {
+                var type = TypeResolver.Find("Il2CppLitho.TrainGame.LocalPlayerJoin");
+                return type == null
+                    ? null
+                    : ReflectionUtil.FindObjectsOfType(type)
+                        .Select(o => ReflectionUtil.AsComponent(o))
+                        .FirstOrDefault(c => c != null && c.gameObject.activeInHierarchy);
+            }
+
+            public static GameObject EnsureLocalPlayer()
+            {
+                var join = FindLocalJoin();
+                if (join == null)
+                {
+                    return null;
+                }
+
+                var character = ReflectionUtil.GetMember(join, "Character") as UnityEngine.Object;
+                if (character == null)
+                {
+                    try
+                    {
+                        ReflectionUtil.Call(join, "Join", Array.Empty<string>());
+                        character = ReflectionUtil.GetMember(join, "Character") as UnityEngine.Object;
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                var go = ReflectionUtil.AsGameObject(character) ??
+                         ReflectionUtil.GetMember(character, "gameObject") as GameObject;
+                if (go != null)
+                {
+                    _cached = go;
+                }
+
+                return _cached;
+            }
+
             public static GameObject FindPlayerObject()
             {
                 if (_cached != null && _cached.activeInHierarchy)
                 {
                     return _cached;
+                }
+
+                var join = FindLocalJoin();
+                if (join != null)
+                {
+                    var character = ReflectionUtil.GetMember(join, "Character") as UnityEngine.Object;
+                    var joinedGo = ReflectionUtil.AsGameObject(character) ??
+                                   ReflectionUtil.GetMember(character, "gameObject") as GameObject;
+                    if (joinedGo != null && joinedGo.activeInHierarchy)
+                    {
+                        _cached = joinedGo;
+                        return joinedGo;
+                    }
                 }
 
                 var candidates = new[]
@@ -79,15 +133,16 @@ namespace TrainGoesRight.ModKit.Game
                 }
 
                 var direct = player.GetComponentInChildren(Il2CppInterop.Runtime.Il2CppType.From(type));
-                if (direct != null)
+                var typedDirect = ReflectionUtil.TryCastObject(direct, type) as Component;
+                if (typedDirect != null)
                 {
-                    return direct;
+                    return typedDirect;
                 }
 
                 // The handcart player is a BoardVehicle; its CarryController can
                 // live on a sibling "Abilities" object. Pick the nearest active one.
                 return ReflectionUtil.FindObjectsOfType(type)
-                    .Select(o => ReflectionUtil.AsComponent(o))
+                    .Select(o => ReflectionUtil.TryCastObject(o, type) as Component)
                     .Where(c => c != null && c.gameObject.activeInHierarchy)
                     .OrderBy(c => Vector3.Distance(c.transform.position, player.transform.position))
                     .FirstOrDefault();

@@ -4,7 +4,7 @@ using System.Reflection;
 using MelonLoader;
 
 [assembly: MelonInfo(typeof(TrainGoesRight.ModKit.Bootstrap.ModKitBootstrap),
-    "Train Goes Right ModKit", "0.2.0", "DauphinDM",
+    "Train Goes Right ModKit", "0.3.0", "DauphinDM",
     "https://github.com/DauphinDM/train-goes-right-modkit")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonColor(255, 214, 168, 86)]

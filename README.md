@@ -22,7 +22,10 @@ the game sits on its `GameSceneLoader` screen.
 
 - **Reflection console** — `find`, `type`, `members`, `get`, `set`, `call`,
   `new`, `clone`, `spawn`, `destroy`, `setactive`, `enum`, `resolve`.
-- **Live game wrappers** — `player info|pos|tp|drop|carry`, `train list|info|fuel|water|heat|damper|speed|tp`, `inv list|give|take|items`, `world info|scene|load|quit`.
+- **Live game wrappers** — `player info|pos|tp|drop|carry`, `train list|info|fuel|water|heat|damper|speed|tp`, `inv list|give|take|items`, `world info|scene|load|unlock|quit`.
+- **Automatic scene/player recovery** — if the demo stays on `GameSceneLoader`,
+  ModKit kicks `SceneLoader.LoadScenes` after 8 seconds and calls
+  `LocalPlayerJoin.Join()` once the world is active.
 - **Remote API** — newline-delimited JSON on `127.0.0.1:27016`, usable from
   Python, Node, curl-via-socket, or any agent runtime.
 - **Runtime Harmony patches** — `patch log <type> <method>` and
@@ -50,6 +53,7 @@ cd train-goes-right-modkit
 ```
 <Game>/Mods/TrainGoesRight.ModKit.Bootstrap.dll
 <Game>/Mods/ModKit/TrainGoesRight.ModKit.dll
+<Game>/UserLibs/TrainGoesRight.ModKit.dll   # for consumer mods
 ```
 
 The bootstrap is deliberately tiny. It loads the reflection-heavy runtime from
@@ -142,7 +146,7 @@ train damper 0.7 0
 inv list
 inv give Wood 10
 world info
-world unlock       # if the demo stays on GameSceneLoader
+world unlock       # manual fallback if auto-recovery did not run
 ui on
 qc help
 ```

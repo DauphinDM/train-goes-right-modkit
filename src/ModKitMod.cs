@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MelonLoader;
 using TrainGoesRight.ModKit.Commands;
 using TrainGoesRight.ModKit.Core;
+using TrainGoesRight.ModKit.Game;
 using TrainGoesRight.ModKit.Patches;
 using TrainGoesRight.ModKit.Remote;
 
@@ -11,7 +12,7 @@ namespace TrainGoesRight.ModKit
     public static class BuildInfo
     {
         public const string Name = "Train Goes Right ModKit";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
         public const string Author = "DauphinDM";
         public const string DownloadLink = "https://github.com/DauphinDM/train-goes-right-modkit";
     }
@@ -26,6 +27,11 @@ namespace TrainGoesRight.ModKit
         private readonly List<string> _output = new List<string>();
         private readonly object _outputLock = new object();
         private bool _initialized;
+        private float _lastLoaderKick;
+        private float _lastJoinAttempt;
+        private string _lastSceneName;
+        private bool _joinAttempted;
+        private float _worldReadyAt;
 
         private ModKitMod()
         {
@@ -71,11 +77,53 @@ namespace TrainGoesRight.ModKit
 
             try
             {
-                if (UnityEngine.Time.timeScale == 0f &&
-                    UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.IndexOf("Loader",
-                        StringComparison.OrdinalIgnoreCase) >= 0)
+                var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                var inLoader = scene.name.IndexOf("Loader", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (_lastSceneName != scene.name)
+                {
+                    _lastSceneName = scene.name;
+                    _joinAttempted = false;
+                    _lastJoinAttempt = 0f;
+                }
+
+                if (inLoader && UnityEngine.Time.timeScale == 0f)
                 {
                     UnityEngine.Time.timeScale = 1f;
+                }
+
+                var now = UnityEngine.Time.realtimeSinceStartup;
+                if (inLoader && UnityEngine.SceneManagement.SceneManager.sceneCount <= 1 &&
+                    now - _lastLoaderKick > 20f)
+                {
+                    _lastLoaderKick = now;
+                    var result = GameApi.World.FinishLoading();
+                    Print("[loader] auto-unlock: " + result.Replace("\n", " | "));
+                }
+
+                var sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCount;
+                if (sceneCount > 1 && _worldReadyAt <= 0f)
+                {
+                    _worldReadyAt = now;
+                }
+                else if (sceneCount <= 1)
+                {
+                    _worldReadyAt = 0f;
+                }
+
+                if (_worldReadyAt > 0f && !_joinAttempted && now - _worldReadyAt > 8f)
+                {
+                    _joinAttempted = true;
+                    _lastJoinAttempt = now;
+                    var player = GameApi.Player.EnsureLocalPlayer();
+                    if (player != null && !player.activeInHierarchy)
+                    {
+                        player.SetActive(true);
+                    }
+
+                    if (player != null)
+                    {
+                        Print("[loader] local player ready: " + ReflectionUtil.GetPath(player.transform));
+                    }
                 }
             }
             catch
