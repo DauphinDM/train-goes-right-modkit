@@ -82,13 +82,15 @@ cp MelonMCP/bin/Release/net6.0/MelonMCP.dll "<Game>/Mods/"
 
 ## MCP client config
 
+A copy of the bridge is included at `tools/mcp-bridge.py`:
+
 ```json
 {
   "mcpServers": {
     "melonmcp": {
       "command": "python3",
       "args": [
-        "/absolute/path/to/mcp-bridge.py",
+        "/absolute/path/to/train-goes-right-modkit/tools/mcp-bridge.py",
         "--host", "127.0.0.1",
         "--port", "27015"
       ]
