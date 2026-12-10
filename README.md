@@ -20,10 +20,10 @@ the game sits on its `GameSceneLoader` screen.
 
 ## Related projects
 
-- [Retail lobby UI](https://github.com/DauphinDM/train-goes-right-lobby-ui)
+- [Retail multiplayer mod](https://github.com/DauphinDM/train-goes-right-multiplayer)
 - [Example mods](https://github.com/DauphinDM/train-goes-right-mods)
 - [PerfProbe profiler](https://github.com/DauphinDM/train-goes-right-perfprobe)
-- [Legacy demo multiplayer mod](https://github.com/DauphinDM/train-goes-right-multiplayer)
+- [Legacy demo multiplayer mod](https://github.com/DauphinDM/train-goes-right-multiplayer-legacy)
 
 ## Features
 
