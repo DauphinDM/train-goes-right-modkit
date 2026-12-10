@@ -142,6 +142,7 @@ train damper 0.7 0
 inv list
 inv give Wood 10
 world info
+world unlock       # if the demo stays on GameSceneLoader
 ui on
 qc help
 ```
