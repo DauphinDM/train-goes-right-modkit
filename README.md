@@ -171,6 +171,13 @@ inspection and C#-expression tools over its own MCP bridge on port `27015`:
 See [docs/MELONMCP.md](docs/MELONMCP.md) for the bridge config and the two
 compatibility patches required for MelonLoader 0.7.3 / .NET 6.
 
+## Example mod
+
+A working example mod is in
+[DauphinDM/train-goes-right-mods](https://github.com/DauphinDM/train-goes-right-mods).
+It registers `example.status`, `example.train`, `example.tp` and
+`example.patchlog`.
+
 ## Repository layout
 
 ```
