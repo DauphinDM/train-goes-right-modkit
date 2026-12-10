@@ -65,6 +65,7 @@ namespace TrainGoesRight.ModKit
             }
 
             Dispatcher?.Process();
+            Coop.Tick();
 
             try
             {

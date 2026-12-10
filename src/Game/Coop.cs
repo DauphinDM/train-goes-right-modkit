@@ -21,9 +21,20 @@ namespace TrainGoesRight.ModKit.Game
         private static Component _transport;
         private static Component _lobby;
         private static bool _starting;
+        private static string _pendingSave;
+        private static float _pendingSaveAt;
+        private static bool _privacyApplied;
+        private static bool _desiredPrivate;
+        private static bool _cheatsEnabled;
+        private static bool _timeLock;
+        private static float _timeScaleBeforeLock = 1f;
+        private static float _lastPlayerTry;
+        private static int _pendingMax;
 
         public static bool IsHost => _networkManager != null && ReadBool(_networkManager, "IsHost");
         public static bool IsClient => _networkManager != null && ReadBool(_networkManager, "IsClient");
+
+        public static bool IsPrivate => _desiredPrivate;
 
         public static string LobbyId
         {
@@ -103,6 +114,204 @@ namespace TrainGoesRight.ModKit.Game
             var lobbyId = LobbyId;
             return "Co-op: initialized, host=" + IsHost + ", client=" + IsClient +
                    (string.IsNullOrEmpty(lobbyId) ? "" : ", lobby=" + lobbyId);
+        }
+
+        public static string HostWithSave(string saveName, int maxMembers, bool privateLobby,
+            bool cheatsEnabled, bool timeLock)
+        {
+            _desiredPrivate = privateLobby;
+            _cheatsEnabled = cheatsEnabled;
+            _timeLock = timeLock;
+            _pendingSave = saveName;
+            _pendingMax = maxMembers;
+            _pendingSaveAt = UnityEngine.Time.realtimeSinceStartup;
+            _privacyApplied = false;
+
+            return "Loading save " + saveName + ", then starting a " +
+                   (privateLobby ? "private" : "public") + " lobby for " + maxMembers +
+                   (cheatsEnabled ? " (cheats)" : "") +
+                   (timeLock ? " (time lock)" : "");
+        }
+
+        public static void Tick()
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(_pendingSave) &&
+                    UnityEngine.Time.realtimeSinceStartup - _pendingSaveAt > 2f)
+                {
+                    var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                    if (!scene.Contains("GameSceneLoader", StringComparison.OrdinalIgnoreCase))
+                    {
+                        UnityEngine.SceneManagement.SceneManager.LoadScene("GameSceneLoader");
+                        _pendingSaveAt = UnityEngine.Time.realtimeSinceStartup + 5f;
+                    }
+                    else
+                    {
+                        var loaderType = TypeResolver.Find("Il2CppLitho.TrainGame.GameSceneLoader");
+                        var loader = loaderType == null
+                            ? null
+                            : ReflectionUtil.FindObjectsOfType(loaderType)
+                                .Select(o => ReflectionUtil.AsComponent(o))
+                                .FirstOrDefault(c => c != null);
+                        if (loader != null)
+                        {
+                            var method = loaderType.GetMethod("LoadSaveAsync",
+                                BindingFlags.NonPublic | BindingFlags.Instance);
+                            if (method != null)
+                            {
+                                method.Invoke(loader, new object[] { _pendingSave });
+                                _pendingSave = null;
+                                PrintStatus("Loading save: " + saveNameSafe());
+                            }
+                        }
+                    }
+                }
+
+                if (!IsHost && _pendingMax > 0 &&
+                    UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
+                    UnityEngine.Time.realtimeSinceStartup - _pendingSaveAt > 10f)
+                {
+                    var player = GameApi.Player.EnsureLocalPlayer();
+                    if (player != null)
+                    {
+                        var max = _pendingMax;
+                        _pendingMax = 0;
+                        PrintStatus(Host(max));
+                    }
+                }
+
+                if (IsHost && !_privacyApplied && !string.IsNullOrEmpty(LobbyId))
+                {
+                    ApplyPrivacy(_desiredPrivate);
+                    _privacyApplied = true;
+                }
+
+                if (IsHost && _timeLock)
+                {
+                    ApplyTimeLock(true);
+                }
+
+                if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
+                    UnityEngine.Time.realtimeSinceStartup - _lastPlayerTry > 4f)
+                {
+                    _lastPlayerTry = UnityEngine.Time.realtimeSinceStartup;
+                    GameApi.Player.EnsureLocalPlayer();
+                }
+            }
+            catch (Exception ex)
+            {
+                PrintStatus("Co-op tick: " + ex.Message);
+            }
+        }
+
+        public static string SetPrivacy(bool privateLobby)
+        {
+            _desiredPrivate = privateLobby;
+            if (!IsHost)
+            {
+                return "Privacy will apply when hosting";
+            }
+
+            var result = ApplyPrivacy(privateLobby);
+            return result;
+        }
+
+        public static bool CheatsEnabled
+        {
+            get => _cheatsEnabled;
+            set => _cheatsEnabled = value;
+        }
+
+        public static string SetTimeLock(bool locked)
+        {
+            _timeLock = locked;
+            return ApplyTimeLock(locked);
+        }
+
+        private static string ApplyPrivacy(bool privateLobby)
+        {
+            var lobby = GetLobby();
+            if (lobby == null)
+            {
+                return "Lobby object not ready";
+            }
+
+            var ok = privateLobby
+                ? ReflectionUtil.Call(lobby, "SetPrivate", Array.Empty<string>())
+                : ReflectionUtil.Call(lobby, "SetPublic", Array.Empty<string>());
+            return "Lobby is now " + (privateLobby ? "private" : "public") + " (" + ReflectionUtil.Format(ok) + ")";
+        }
+
+        private static object GetLobby()
+        {
+            try
+            {
+                var lobbyId = LobbyId;
+                if (string.IsNullOrEmpty(lobbyId) || !ulong.TryParse(lobbyId, out var numeric))
+                {
+                    return null;
+                }
+
+                var idType = TypeResolver.Find("Il2CppSteamworks.SteamId");
+                var lobbyType = TypeResolver.Find("Il2CppSteamworks.Data.Lobby");
+                if (idType == null || lobbyType == null)
+                {
+                    return null;
+                }
+
+                var op = idType.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                    .FirstOrDefault(m => m.Name == "op_Implicit" &&
+                                         m.ReturnType == idType &&
+                                         m.GetParameters().Length == 1 &&
+                                         m.GetParameters()[0].ParameterType == typeof(ulong));
+                var steamId = op?.Invoke(null, new object[] { numeric });
+                return steamId == null ? null : Activator.CreateInstance(lobbyType, steamId);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string ApplyTimeLock(bool locked)
+        {
+            try
+            {
+                var type = TypeResolver.Find("Il2CppLitho.TrainGame.TimeCommands");
+                var time = type == null
+                    ? null
+                    : ReflectionUtil.FindObjectsOfType(type)
+                        .Select(o => ReflectionUtil.AsComponent(o))
+                        .FirstOrDefault(c => c != null);
+                if (time == null)
+                {
+                    return "TimeCommands not found";
+                }
+
+                if (locked)
+                {
+                    _timeScaleBeforeLock = UnityEngine.Time.timeScale;
+                    ReflectionUtil.Call(time, "SetTimeScale",
+                        new[] { "0" });
+                    return "Time lock enabled";
+                }
+
+                ReflectionUtil.Call(time, "SetTimeScale",
+                    new[] { "1" });
+                return "Time lock disabled";
+            }
+            catch (Exception ex)
+            {
+                return "Time lock error: " + ex.Message;
+            }
+        }
+
+        private static string saveNameSafe() => _pendingSave ?? "";
+
+        private static void PrintStatus(string message)
+        {
+            ModKitMod.Instance?.Print("[coop] " + message);
         }
 
         public static string Host(int maxMembers = 4)
