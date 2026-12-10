@@ -701,7 +701,31 @@ namespace TrainGoesRight.ModKit.Game
                 set => UnityEngine.Time.timeScale = value;
             }
 
-            public static string SceneName => SceneManager.GetActiveScene().name;
+            public static string SceneName
+            {
+                get
+                {
+                    var active = SceneManager.GetActiveScene();
+                    if (!active.name.Contains("Loader", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return active.name;
+                    }
+
+                    // GameSceneLoader stays active while TrainGame is loaded
+                    // additively; report the gameplay scene for tooling.
+                    for (var i = 0; i < SceneManager.sceneCount; i++)
+                    {
+                        var scene = SceneManager.GetSceneAt(i);
+                        if (scene.isLoaded && scene.name != "DontDestroyOnLoad" &&
+                            !scene.name.Contains("Loader", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return scene.name;
+                        }
+                    }
+
+                    return active.name;
+                }
+            }
 
             public static string Info()
             {
