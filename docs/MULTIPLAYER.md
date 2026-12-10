@@ -77,6 +77,19 @@ Original log lines:
 [SteamLobby] Lobby was created, give clients `join-lobby 109775242715478563`
 ```
 
+## Lobby browser
+
+The dedicated mod adds a native lobby browser:
+
+- `PUBLIC` uses `SteamMatchmaking.LobbyList.RequestAsync()`, filters to lobbies
+  carrying ModKit lobby data, and shows name, member count and lobby ID.
+- `FRIENDS` enumerates `SteamFriends.GetFriends()` and shows each friend whose
+  `Friend.IsPlayingThisGame` and `Friend.Lobby` are set, including private
+  friend lobbies.
+- Clicking a row calls `Coop.JoinLobby(id, save)` and then loads the selected
+  local save in `GameSceneLoader` while the network client connects.
+- `REFRESH` re-runs the active query; `BACK` returns to the lobby panel.
+
 ## Dedicated mod
 
 The standalone mod repository is:
@@ -88,7 +101,9 @@ It registers `mp.status`, `mp.host`, `mp.join`, `mp.invite`, `mp.leave`,
 
 ## Limitations
 
-- Client join needs a second Steam account/game instance to verify end-to-end.
+- Client join needs a second Steam account/game instance to verify end-to-end;
+  the client loads its selected local save after connecting because the original
+  project did not finish network scene synchronization.
 - Re-hosting after `coop leave` is not reliable; the game's `SteamLobby`
   reports "not connected to steam" on a second start. Restart the game to host
   again.

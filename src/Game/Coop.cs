@@ -30,6 +30,8 @@ namespace TrainGoesRight.ModKit.Game
         private static float _timeScaleBeforeLock = 1f;
         private static float _lastPlayerTry;
         private static int _pendingMax;
+        private static string _pendingClientSave;
+        private static float _pendingClientAt;
 
         public static bool IsHost => _networkManager != null && ReadBool(_networkManager, "IsHost");
         public static bool IsClient => _networkManager != null && ReadBool(_networkManager, "IsClient");
@@ -50,6 +52,7 @@ namespace TrainGoesRight.ModKit.Game
         public static readonly List<LobbyEntry> FriendLobbies = new List<LobbyEntry>();
         private static object _lobbyQueryTask;
         private static float _lastLobbyQuery;
+        private static int _hostMax;
 
         public static string RefreshPublicLobbies()
         {
@@ -141,6 +144,14 @@ namespace TrainGoesRight.ModKit.Game
         public static string JoinLobby(string id)
         {
             return Join(id);
+        }
+
+        public static string JoinLobby(string id, string saveName)
+        {
+            var result = Join(id);
+            _pendingClientSave = string.IsNullOrWhiteSpace(saveName) ? "Goes Right1" : saveName;
+            _pendingClientAt = UnityEngine.Time.realtimeSinceStartup;
+            return result;
         }
 
         public static bool IsPrivate => _desiredPrivate;
@@ -301,6 +312,8 @@ namespace TrainGoesRight.ModKit.Game
                             ReflectionUtil.Call(lobby, "SetData", new[] { "name", "Train Goes Right Co-op" });
                             ReflectionUtil.Call(lobby, "SetData", new[] { "modkit", "1" });
                             ReflectionUtil.Call(lobby, "SetData", new[] { "cheats", _cheatsEnabled ? "1" : "0" });
+                            ReflectionUtil.Call(lobby, "SetData", new[] { "max", _hostMax.ToString() });
+                            ReflectionUtil.Call(lobby, "SetData", new[] { "time_lock", _timeLock ? "1" : "0" });
                         }
                         catch
                         {
@@ -330,6 +343,11 @@ namespace TrainGoesRight.ModKit.Game
 
                             var id = ReflectionUtil.GetMember(lobby, "Id");
                             var name = ReflectionUtil.Call(lobby, "GetData", new[] { "name" });
+                            var modkit = ReflectionUtil.Call(lobby, "GetData", new[] { "modkit" });
+                            if (modkit != null && !string.IsNullOrEmpty(modkit.ToString()) && modkit.ToString() != "1")
+                            {
+                                continue;
+                            }
                             var members = ReflectionUtil.GetMember(lobby, "MemberCount");
                             var max = ReflectionUtil.GetMember(lobby, "MaxMembers");
                             PublicLobbies.Add(new LobbyEntry
@@ -344,6 +362,37 @@ namespace TrainGoesRight.ModKit.Game
 
                     _lobbyQueryTask = null;
                     PrintStatus("Public lobbies: " + PublicLobbies.Count);
+                }
+
+                if (!string.IsNullOrEmpty(_pendingClientSave) &&
+                    UnityEngine.Time.realtimeSinceStartup - _pendingClientAt > 3f)
+                {
+                    var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                    if (!scene.Contains("GameSceneLoader", StringComparison.OrdinalIgnoreCase))
+                    {
+                        UnityEngine.SceneManagement.SceneManager.LoadScene("GameSceneLoader");
+                        _pendingClientAt = UnityEngine.Time.realtimeSinceStartup + 4f;
+                    }
+                    else
+                    {
+                        var loaderType = TypeResolver.Find("Il2CppLitho.TrainGame.GameSceneLoader");
+                        var loader = loaderType == null
+                            ? null
+                            : ReflectionUtil.FindObjectsOfType(loaderType)
+                                .Select(o => ReflectionUtil.AsComponent(o))
+                                .FirstOrDefault(c => c != null);
+                        if (loader != null)
+                        {
+                            var method = loaderType.GetMethod("LoadSaveAsync",
+                                BindingFlags.NonPublic | BindingFlags.Instance);
+                            if (method != null)
+                            {
+                                method.Invoke(loader, new object[] { _pendingClientSave });
+                                PrintStatus("Client loading local save: " + _pendingClientSave);
+                                _pendingClientSave = null;
+                            }
+                        }
+                    }
                 }
 
                 if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1 &&
@@ -470,6 +519,7 @@ namespace TrainGoesRight.ModKit.Game
 
         public static string Host(int maxMembers = 4)
         {
+            _hostMax = maxMembers;
             if (_root != null && (IsHost || IsClient))
             {
                 return "Co-op already initialized: " + Status();
@@ -517,6 +567,8 @@ namespace TrainGoesRight.ModKit.Game
                 }
 
                 var task = ReflectionUtil.CallTyped(_lobby, "StartClient", steamId);
+                _pendingClientSave = "Goes Right1";
+                _pendingClientAt = UnityEngine.Time.realtimeSinceStartup;
                 return "Join starting for " + lobbyId + ". " + TaskState(task);
             }
             catch (Exception ex)
