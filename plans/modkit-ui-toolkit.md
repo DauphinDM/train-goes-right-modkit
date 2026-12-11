@@ -12,7 +12,7 @@ replace ModKit's command, reflection, or networking APIs.
 ## Findings from the retail lobby UI
 
 Source: `/home/snobbledev/src/train-goes-right-multiplayer` at
-`feature/retail-lobby-ui` (`de63a26`).
+`feature/full-multiplayer` (historical source `de63a26`).
 
 Reusable techniques:
 
