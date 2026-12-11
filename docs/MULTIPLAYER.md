@@ -16,7 +16,8 @@ creates them at runtime and starts the dormant stack.
 - Steam running and logged in. Without Steam the original code logs:
   `Could not start host, not connected to steam.`
 - Same game build on all players.
-- Both players run ModKit plus the multiplayer mod.
+- ModKit is only needed for the `coop` commands below. The supported standalone
+  multiplayer mod does not require ModKit.
 
 ## Commands
 
@@ -79,16 +80,10 @@ Original log lines:
 
 ## Lobby browser
 
-The dedicated mod adds a native lobby browser:
-
-- `PUBLIC` uses `SteamMatchmaking.LobbyList.RequestAsync()`, filters to lobbies
-  carrying ModKit lobby data, and shows name, member count and lobby ID.
-- `FRIENDS` enumerates `SteamFriends.GetFriends()` and shows each friend whose
-  `Friend.IsPlayingThisGame` and `Friend.Lobby` are set, including private
-  friend lobbies.
-- Clicking a row calls `Coop.JoinLobby(id, save)` and then loads the selected
-  local save in `GameSceneLoader` while the network client connects.
-- `REFRESH` re-runs the active query; `BACK` returns to the lobby panel.
+A native lobby browser is planned in the standalone mod but is not shipped.
+The current mod exposes host/join by Steam invite or lobby code, roster, chat,
+host tools, settings, and host-gated cheats. There is no browser in the current
+build.
 
 ## Dedicated mod
 
@@ -96,18 +91,25 @@ The standalone mod repository is:
 
 https://github.com/DauphinDM/train-goes-right-multiplayer
 
-It registers `mp.status`, `mp.host`, `mp.join`, `mp.invite`, `mp.leave`,
-`mp.lobby` and calls the same `Coop` API.
+It is the supported retail multiplayer product: native host/join panel,
+Steam lobby metadata gates, roster/chat/host tools, settings, and an `F7`
+host-gated cheat overlay. It drives the game's own `SteamLobbyCommands` stack
+directly and does not require ModKit. The old `mp.*` command surface is no
+longer the product API.
 
 ## Limitations
 
-- Client join needs a second Steam account/game instance to verify end-to-end;
-  the client loads its selected local save after connecting because the original
-  project did not finish network scene synchronization.
-- Re-hosting after `coop leave` is not reliable; the game's `SteamLobby`
-  reports "not connected to steam" on a second start. Restart the game to host
-  again.
+- Client join, player visibility, movement, pickup/drop, late join, and
+  reconnect are not yet verified end-to-end. The mod has code-only gates and
+  fake-peer tests for them.
+- The retail Linux host smoke reached a one-member Steam lobby. A post-lobby
+  native crash was traced to a stale cached `ISteamMatchmaking` pointer in the
+  standalone mod; the fix is in that repo and still needs a clean runtime run.
+- `coop leave` rehost behavior remains limited by the game's unfinished
+  `SteamLobby` lifecycle. The standalone mod has explicit teardown/freshness
+  gates; ModKit's raw `coop` path does not.
 - The unfinished game code may not network every gameplay system.
 - Network prefab registration and late-join ownership were never completed by
   the original developer.
-- Same ModKit/mod versions are required.
+- Same game build is required. The standalone mod also checks mod/protocol/
+  prefab/save identity before starting NGO.
