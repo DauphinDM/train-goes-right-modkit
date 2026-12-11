@@ -50,7 +50,10 @@ coop join 109775242715478563
 coop status
 ```
 
-## Verified host run
+## Historical host run
+
+The original experimental `mp.*` commands were replaced by `coop`. The same
+host path was verified with the older command surface:
 
 ```text
 mp.host 4
